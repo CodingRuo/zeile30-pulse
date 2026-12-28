@@ -1,0 +1,64 @@
+{
+  "name": "zeile30-pulse",
+  "publisher": "zeile30",
+  "displayName": "Zeile 30 Pulse",
+  "description": "Builds, Tests und Fehler direkt in der Statusleiste. Mit Zeile 30 wechseln auch die Lichtspuren ihre Farbe.",
+  "version": "1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "zeile30",
+    "zeile 30",
+    "build",
+    "test",
+    "tasks",
+    "diagnostics",
+    "statusbar",
+    "feedback",
+    "animation",
+    "workflow"
+  ],
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#100f0e",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CodingRuo/zeile30-pulse.git"
+  },
+  "homepage": "https://github.com/CodingRuo/zeile30-pulse#readme",
+  "bugs": {
+    "url": "https://github.com/CodingRuo/zeile30-pulse/issues"
+  },
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "zeile30.pulse.show",
+        "category": "Zeile 30",
+        "title": "Pulse anzeigen"
+      }
+    ]
+  }
+}
