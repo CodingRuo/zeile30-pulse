@@ -35,6 +35,8 @@ Das Ausführen von Tasks erfordert einen vertrauenswürdigen Arbeitsbereich und 
 
 Mit installiertem Launchpad ab Version 2.0 können Art, Ergebnis und Zeitpunkt der letzten Prüfung im lokalen Projektverlauf erscheinen. Launchpad speichert dabei weder Quelltext noch Ausgaben.
 
+Mit **Language Radar 2.1** kannst du zusätzlich **AI Assist · Sprachprüfung** wählen. Die lokale DE/EN-Prüfung hat Vorrang, wenn du beide auswählst. Modellwahl und Sendevorschau erscheinen bei jedem Lauf. Abbruch und technische Fehler stoppen den Preflight. Sprachvorschläge sind Hinweise. Pulse übernimmt keine Texte.
+
 ## Lokal bauen
 
 Das Paket benötigt keine Laufzeitabhängigkeiten. Für ein eigenes VSIX mit dem [offiziellen Packwerkzeug](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) im Stammordner ausführen.

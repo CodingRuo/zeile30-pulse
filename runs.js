@@ -2,8 +2,11 @@ const { commands, extensions, EventEmitter, TaskGroup, tasks, window, workspace 
 
 const radar = { name: 'Language Radar · DE/EN', source: 'Zeile 30', definition: { type: 'zeile30-radar' } }
 
+const ai = { name: 'AI Assist · Sprachprüfung', source: 'Zeile 30', definition: { type: 'zeile30-ai' } }
+const isRadar = task => task === radar || task === ai
+
 function category(task) {
-  if (task === radar) return 'Prüfung'
+  if (isRadar(task)) return 'Prüfung'
   const name = task.definition.script || task.name
   if (task.group?.id === TaskGroup.Test.id || /\b(tests?|vitest|jest|pytest|playwright)\b/i.test(name)) return 'Test'
   if (task.group?.id === TaskGroup.Build.id || /\b(build|compile|tsc|typecheck|check|lint|eslint|stylelint|verify)\b/i.test(name)) return 'Build'
@@ -92,7 +95,7 @@ function monitor(context, errors, update) {
     return {
       id, name: task.name, source: describe(task), kind, signal, started, duration, previous, code,
       error: errors.firstDuring(from, to ?? errors.sequence, task.scope?.uri?.toString()),
-      retry: task !== radar && duration !== undefined && !busy && inWorkspace(task) && !pending.has(run.key) && !running(task)
+      retry: !isRadar(task) && duration !== undefined && !busy && inWorkspace(task) && !pending.has(run.key) && !running(task)
     }
   }
 
@@ -115,12 +118,15 @@ function monitor(context, errors, update) {
     try {
       const available = (await tasks.fetchTasks()).filter(task => !task.isBackground && category(task))
       const plugin = extensions.getExtension('zeile30.zeile30-language-radar')
-      if (parseInt(plugin?.packageJSON.version, 10) >= 2) available.push(radar)
+      const [major, minor] = (plugin?.packageJSON.version || '').split('.').map(Number)
+      if (major >= 2) available.push(radar)
+      if (major > 2 || major === 2 && minor >= 1) available.push(ai)
       if (!available.length) {
         return window.showInformationMessage('Keine passenden VS-Code-Tasks gefunden. Lege eine Build- oder Testaufgabe an oder aktiviere die Skripterkennung.')
       }
       const rank = task => {
-        if (task === radar) return -1
+        if (task === radar) return -2
+        if (task === ai) return -1
         if (/\blint\b/i.test(task.name)) return 0
         if (/\b(check|typecheck|tsc)\b/i.test(task.name)) return 1
         return category(task) === 'Test' ? 2 : 3
@@ -135,7 +141,7 @@ function monitor(context, errors, update) {
         placeHolder: 'Prüfungen markieren und mit OK für dieses Fenster übernehmen'
       })
       if (picked && workspace.isTrusted) {
-        picked.sort((a,b) => Number(b.task === radar) - Number(a.task === radar))
+        picked.sort((a,b) => Math.min(0,rank(a.task)) - Math.min(0,rank(b.task)))
         steps = picked.map(({ task }) => ({ task, signal: 'waiting' }))
       }
     } finally {
@@ -169,11 +175,16 @@ function monitor(context, errors, update) {
   }
 
   async function checkRadar(step) {
-    const execution = { task: radar }
+    const execution = { task: step.task }
     step.signal = 'running'
     start(execution)
     let code
     try {
+      if (step.task === ai) {
+        const result = await commands.executeCommand('zeile30.radar.aiPreflight')
+        if (!stopping && Number.isInteger(result?.checked) && result.checked > 0) code = 0
+        return
+      }
       const result = await commands.executeCommand('zeile30.radar.preflight')
       if (!Number.isInteger(result?.projects) || result.projects < 1 || !Number.isInteger(result.errors) || result.errors < 0) {
         throw new Error('Language Radar · Kein prüfbares DE/EN-Projekt.')
@@ -207,7 +218,7 @@ function monitor(context, errors, update) {
       const available = await tasks.fetchTasks()
       for (const step of steps) {
         if (stopping) break
-        if (step.task === radar) {
+        if (isRadar(step.task)) {
           await checkRadar(step)
           if (step.signal !== 'success') break
           continue
@@ -242,13 +253,16 @@ function monitor(context, errors, update) {
   function stop() {
     if (!busy || stopping) return
     stopping = true
+    if (steps.some(step => step.task === ai && step.signal === 'running')) {
+      commands.executeCommand('zeile30.radar.stopPreflight').then(undefined, () => window.showWarningMessage('AI Assist bitte in Radar abbrechen.'))
+    }
     current?.terminate()
     update()
   }
 
   async function retry(id) {
     const run = recent.find(item => item.id === id)
-    if (!run || run.task === radar || busy || !workspace.isTrusted) return
+    if (!run || isRadar(run.task) || busy || !workspace.isTrusted) return
     await execute(run.task, false)
   }
 

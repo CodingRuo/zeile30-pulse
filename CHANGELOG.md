@@ -1,5 +1,9 @@
 # Zeile 30 Pulse
 
+## 2.3.0
+
+- Optionaler Preflight-Schritt für die Sprachprüfung mit Language Radar 2.1.
+
 ## 2.2.0
 
 - Language Radar ist als erster Preflight-Schritt wählbar. Fehler halten die Folge vor dem Build an. Hinweise bleiben sichtbar.
