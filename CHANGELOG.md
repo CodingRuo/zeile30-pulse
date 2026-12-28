@@ -1,5 +1,12 @@
 # Zeile 30 Pulse
 
+## 2.0.0
+
+- Seitenleiste und Dashboard mit animierter Pulskurve, Pausenfunktion und heller und dunkler Darstellung.
+- Fehlervergleich mit wählbarem Ausgangsstand und Sprung zu Circuit.
+- Timeline mit 30 abgeschlossenen Läufen, Wiederholung, Laufzeitvergleich und Skripten aus Mission Control.
+- Preflight für ausgewählte VS-Code-Aufgaben mit Fortschritt, Einzelergebnissen und Stopp.
+
 ## 1.0.0
 
 - Status für Builds, Tests und Fehler, letzte Läufe und optionale Lichtspuren im Zeile-30-Theme.

@@ -2,8 +2,8 @@
   "name": "zeile30-pulse",
   "publisher": "zeile30",
   "displayName": "Zeile 30 Pulse",
-  "description": "Builds, Tests und Fehler direkt in der Statusleiste. Mit Zeile 30 wechseln auch die Lichtspuren ihre Farbe.",
-  "version": "1.0.0",
+  "description": "Live-EKG für Builds und Tests, neue und behobene Fehler, interaktive Timeline und Preflight direkt in VS Code.",
+  "version": "2.0.0",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "vscode": "^1.100.0"
@@ -22,7 +22,9 @@
     "statusbar",
     "feedback",
     "animation",
-    "workflow"
+    "workflow",
+    "preflight",
+    "timeline"
   ],
   "icon": "icon.png",
   "galleryBanner": {
@@ -58,7 +60,35 @@
         "command": "zeile30.pulse.show",
         "category": "Zeile 30",
         "title": "Pulse anzeigen"
+      },
+      {
+        "command": "zeile30.pulse.panel",
+        "category": "Zeile 30",
+        "title": "Pulse Dashboard öffnen"
+      },
+      {
+        "command": "zeile30.pulse.preflight",
+        "category": "Zeile 30",
+        "title": "Pulse · Preflight auswählen"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "zeile30-pulse",
+          "title": "Zeile 30 · Pulse",
+          "icon": "media/pulse.svg"
+        }
+      ]
+    },
+    "views": {
+      "zeile30-pulse": [
+        {
+          "id": "zeile30.pulse.monitor",
+          "name": "Zeile 30 · Pulse",
+          "type": "webview"
+        }
+      ]
+    }
   }
 }

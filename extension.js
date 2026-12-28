@@ -1,143 +1,208 @@
-const { commands, DiagnosticSeverity, extensions, languages, StatusBarAlignment,
-  TaskGroup, tasks, ThemeColor, window } = require('vscode')
+const { randomBytes } = require('node:crypto')
+const { commands, extensions, languages, StatusBarAlignment, ThemeColor,
+  Uri, ViewColumn, window, workspace } = require('vscode')
+const { errorTracker } = require('./diagnostics')
+const { monitor } = require('./runs')
 
-function category(task) {
-  const name = task.definition.script || task.name
-  if (task.group?.id === TaskGroup.Test.id || /\b(tests?|vitest|jest|pytest|playwright)\b/i.test(name)) return 'Test'
-  if (task.group?.id === TaskGroup.Build.id || /\b(build|compile|tsc|typecheck|check|lint|verify)\b/i.test(name)) return 'Build'
+const viewId = 'zeile30.pulse.monitor'
+const installed = name => extensions.getExtension('zeile30.zeile30-' + name)
+const signals = {
+  idle: ['pulse', 'tab.activeForeground', 'Bereit'],
+  build: ['tools', 'editorWarning.foreground', 'läuft'],
+  test: ['beaker', 'editorInfo.foreground', 'läuft'],
+  success: ['pass', 'testing.iconPassed', 'erfolgreich'],
+  failure: ['error', 'errorForeground', 'fehlgeschlagen'],
+  stopped: ['circle-slash', 'descriptionForeground', 'ohne Ergebnis']
 }
 
-const signals = {
-  idle: ['pulse', 'tab.activeForeground'],
-  build: ['tools', 'editorWarning.foreground'],
-  test: ['beaker', 'editorInfo.foreground'],
-  success: ['pass', 'testing.iconPassed'],
-  failure: ['error', 'errorForeground'],
-  stopped: ['circle-slash', 'descriptionForeground']
+function page(webview, media, sidebar) {
+  const nonce = randomBytes(18).toString('base64')
+  const url = file => webview.asWebviewUri(Uri.joinPath(media, file))
+  return `<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="${url('pulse.css')}">
+</head>
+<body class="${sidebar ? 'sidebar' : 'panel'}">
+  <header>
+    <div class="brand"><img src="${url('wordmark.svg')}" alt="Zeile 30"><span>Pulse</span></div>
+    <nav aria-label="Werkzeuge"></nav>
+  </header>
+  <main>
+    <div id="monitor">
+      <div id="readout" role="status">Signale werden geladen …</div>
+      <svg id="ecg" viewBox="0 0 640 128" preserveAspectRatio="none" aria-hidden="true">
+        <path class="trace" pathLength="100"/>
+        <path class="tail" pathLength="100"/>
+        <path class="head" pathLength="100"/>
+      </svg>
+    </div>
+    <div class="grid">
+      <section id="timeline" aria-label="Timeline"></section>
+      <div class="stack">
+        <section id="preflight" aria-label="Preflight"></section>
+        <section id="errors" aria-label="Fehlervergleich"></section>
+      </div>
+    </div>
+  </main>
+  <script nonce="${nonce}" src="${url('pulse.js')}"></script>
+</body>
+</html>`
 }
 
 exports.activate = async context => {
+  const media = Uri.joinPath(context.extensionUri, 'media')
+  const views = new Set()
   const status = window.createStatusBarItem('zeile30.pulse', StatusBarAlignment.Left, 995)
-  const running = new Map()
-  const errors = new Map()
-  const recent = []
-  let theme
-  let failed
+  const errors = errorTracker()
+  const runs = monitor(context, errors, update)
+  let panel, theme, timer
+  let paused = false
   let signal = 'idle'
   status.name = 'Zeile 30 · Pulse'
   status.command = 'zeile30.pulse.show'
-  context.subscriptions.push(status)
+
+  function publish() {
+    const visible = [...views].filter(view => view.visible)
+    if (!visible.length) return
+    const state = {
+      ...runs.state(), signal, paused, trusted: workspace.isTrusted,
+      errors: errors.summary(), circuit: Boolean(installed('circuit')),
+      mission: Boolean(installed('mission-control'))
+    }
+    for (const view of visible) view.webview.postMessage(state)
+  }
 
   function update() {
-    const active = [...running.values()].at(-1)
-    const result = failed || recent[0]
-    const count = [...errors.values()].reduce((total, item) => total + item.count, 0)
-    let label = 'Pulse'
-    signal = 'idle'
+    const active = [...runs.active.values()]
+    const focus = active.at(-1) || runs.result
+    const count = errors.count()
+    signal = focus?.signal || 'idle'
+    let label = focus ? focus.kind + ' ' + signals[signal][2] : 'Pulse'
+    if (active.length > 1) label += ' · ' + active.length
     if (count) {
       signal = 'failure'
-      label = count + ' Fehler'
-    } else if (active) {
-      signal = active.kind === 'Test' ? 'test' : 'build'
-      label = active.kind + ' läuft' + (running.size > 1 ? ' · ' + running.size : '')
-    } else if (result) {
-      signal = result.signal
-      label = result.kind + ' ' + result.summary
+      label = count + ' Fehler' + (active.length ? ' · ' + label : '')
     }
     const [icon, color] = signals[signal]
     status.text = '$(' + icon + ') ' + label
     status.color = new ThemeColor(color)
-    status.tooltip = ['Zeile 30 · Pulse', ...[...running.values()].map(item => item.name + ' läuft'),
-      ...recent.slice(0, 3).map(item => item.name + ' · ' + item.summary),
-      'Klicken für Details und Aktionen'].join('\n')
+    status.tooltip = ['Zeile 30 · Pulse', ...active.map(item => item.task.name + ' läuft'),
+      ...runs.recent.slice(0, 3).map(item => item.task.name + ' · ' + signals[item.signal][2]),
+      'Klicken für Timeline, Fehler und Preflight'].join('\n')
     status.accessibilityInformation = { label: 'Pulse · ' + label }
     theme?.setPulse(signal)
     status.show()
+    clearTimeout(timer)
+    timer = setTimeout(publish, 60)
   }
 
-  function diagnostics(uri, items) {
-    const key = uri.toString()
-    const issues = items.filter(d => d.severity === DiagnosticSeverity.Error)
-    if (issues.length) errors.set(key, { uri, count: issues.length, range: issues[0].range })
-    else errors.delete(key)
+  function openPanel() {
+    if (panel) return panel.reveal()
+    panel = window.createWebviewPanel('zeile30.pulse.panel', 'Zeile 30 · Pulse', ViewColumn.Active)
+    panel.iconPath = Uri.joinPath(media, 'pulse.svg')
+    bind(panel, false)
   }
 
-  function start(execution) {
-    const kind = category(execution.task)
-    if (!kind || running.has(execution)) return
-    if (!running.size) failed = undefined
-    running.set(execution, { kind, name: execution.task.name, started: Date.now() })
-    update()
-  }
-
-  function end(execution, code) {
-    const item = running.get(execution)
-    if (!item) return
-    running.delete(execution)
-    if (code === undefined) {
-      item.signal = 'stopped'
-      item.summary = 'ohne Ergebnis'
-    } else if (code === 0) {
-      item.signal = 'success'
-      item.summary = 'erfolgreich'
-    } else {
-      item.signal = 'failure'
-      item.summary = 'fehlgeschlagen'
-      failed = item
+  async function jump(id, circuit) {
+    const issue = errors.find(id)
+    if (!issue) return window.showInformationMessage('Diese Meldung liegt nicht mehr vor.')
+    if (!['file', 'vscode-remote', 'untitled'].includes(issue.uri.scheme)) {
+      return commands.executeCommand('workbench.actions.view.problems')
     }
-    item.code = code
-    item.seconds = ((Date.now() - item.started) / 1000).toFixed(1)
-    recent.unshift(item)
-    if (recent.length > 8) recent.pop()
-    update()
+    await window.showTextDocument(issue.uri, { selection: issue.range, preview: false })
+    if (circuit && installed('circuit')) await commands.executeCommand('zeile30.circuit.sidebar')
   }
 
-  async function show() {
-    const choices = []
-    const first = errors.get(window.activeTextEditor?.document.uri.toString()) || errors.values().next().value
-    if (first) choices.push({ label: '$(error) Zum ersten Fehler', action: 'jump' })
-    choices.push(
-      { label: '$(issues) Probleme anzeigen', action: 'workbench.actions.view.problems' },
-      { label: '$(play) Task auswählen', action: 'workbench.action.tasks.runTask' }
-    )
-    if (extensions.getExtension('zeile30.zeile30-mission-control')) {
-      choices.push({ label: '$(dashboard) Mission Control öffnen', action: 'zeile30.mission.open' })
+  async function handle(message, sidebar) {
+    switch (message?.action) {
+      case 'ready': return publish()
+      case 'switch': return sidebar ? openPanel() : commands.executeCommand(viewId + '.focus')
+      case 'pause':
+        paused = !paused
+        return publish()
+      case 'baseline':
+        errors.baseline()
+        return publish()
+      case 'first': {
+        const first = errors.first(window.activeTextEditor?.document.uri)
+        if (first) return jump(first.id, false)
+        return
+      }
+      case 'jump':
+      case 'circuit':
+        if (Number.isInteger(message.id)) return jump(message.id, message.action === 'circuit')
+        return
+      case 'problems': return commands.executeCommand('workbench.actions.view.problems')
+      case 'mission':
+        if (installed('mission-control')) return commands.executeCommand('zeile30.mission.open')
+        return
+      case 'terminal': return commands.executeCommand('workbench.action.terminal.focus')
+      case 'stop': return runs.stop()
     }
-    for (const item of [...running.values(), ...recent]) {
-      const description = item.summary ? item.summary + ' · ' + item.seconds + ' s' : 'läuft'
-      choices.push({ label: item.name, description, detail: item.code === undefined ? undefined : 'Exit ' + item.code,
-        action: 'workbench.action.terminal.focus' })
+    if (!workspace.isTrusted) return
+    switch (message?.action) {
+      case 'tasks': return commands.executeCommand('workbench.action.tasks.runTask')
+      case 'choose': return runs.choose()
+      case 'start': return runs.preflight()
+      case 'retry':
+        if (Number.isInteger(message.id)) return runs.retry(message.id)
     }
-    const choice = await window.showQuickPick(choices, { title: 'Zeile 30 · Pulse', placeHolder: 'Aktionen und letzte Läufe' })
-    if (!choice) return
-    if (choice.action === 'jump') return window.showTextDocument(first.uri, { selection: first.range })
-    return commands.executeCommand(choice.action)
   }
 
-  for (const [uri, items] of languages.getDiagnostics()) diagnostics(uri, items)
-  for (const execution of tasks.taskExecutions) start(execution)
+  function report(error) {
+    console.error('Zeile 30 · Pulse', error.name, error.code)
+    window.showErrorMessage('Pulse konnte die Aktion nicht ausführen. Prüfe die Aufgabe oder Datei und das Terminal.')
+  }
+
+  function bind(view, sidebar) {
+    if (!errors.since) errors.baseline()
+    views.add(view)
+    view.webview.options = { enableScripts: true, localResourceRoots: [media] }
+    const listener = view.webview.onDidReceiveMessage(message => handle(message, sidebar).catch(report))
+    const changed = sidebar ? view.onDidChangeVisibility(publish) : view.onDidChangeViewState(publish)
+    view.onDidDispose(() => {
+      changed.dispose()
+      listener.dispose()
+      views.delete(view)
+      if (!sidebar) panel = undefined
+    })
+    view.webview.html = page(view.webview, media, sidebar)
+  }
+
+  const show = () => commands.executeCommand(viewId + '.focus')
   context.subscriptions.push(
+    status,
     commands.registerCommand(status.command, show),
-    tasks.onDidStartTask(({ execution }) => start(execution)),
-    tasks.onDidEndTaskProcess(({ execution, exitCode }) => end(execution, exitCode)),
-    tasks.onDidEndTask(({ execution }) => end(execution, undefined)),
+    commands.registerCommand('zeile30.pulse.panel', openPanel),
+    commands.registerCommand('zeile30.pulse.preflight', async () => {
+      await show()
+      if (!workspace.isTrusted) return window.showInformationMessage('Preflight benötigt einen vertrauenswürdigen Arbeitsbereich.')
+      return runs.choose().catch(report)
+    }),
+    window.registerWebviewViewProvider(viewId, { resolveWebviewView(view) { bind(view, true) } }),
+    workspace.onDidGrantWorkspaceTrust(publish),
     languages.onDidChangeDiagnostics(({ uris }) => {
-      for (const uri of uris) diagnostics(uri, languages.getDiagnostics(uri))
+      for (const uri of uris) errors.update(uri, languages.getDiagnostics(uri))
       update()
     }),
-    { dispose() { theme?.setPulse('idle') } }
+    { dispose() { clearTimeout(timer); panel?.dispose(); theme?.setPulse('idle') } }
   )
+  runs.listen()
   update()
-  const installed = extensions.getExtension('zeile30.zeile30-theme')
-  if (installed) {
+  const extension = installed('theme')
+  if (extension) {
     try {
-      const api = await installed.activate()
+      const api = await extension.activate()
       if (typeof api?.setPulse === 'function') {
         theme = api
         theme.setPulse(signal)
       }
     } catch (error) {
-      console.warn('Zeile 30 · Theme konnte nicht aktiviert werden', error)
+      console.warn('Zeile 30 · Theme konnte nicht aktiviert werden', error.name)
     }
   }
 }
