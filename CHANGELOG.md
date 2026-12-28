@@ -1,5 +1,9 @@
 # Zeile 30 Pulse
 
+## 2.4.0
+
+- Die Timeline kennzeichnet Builds und Tests auch nach Abschluss mit eigenen Symbolen. Die Ergebnisanzeige bleibt separat. Neue Symbole für Pulse, Circuit und Mission Control.
+
 ## 2.3.0
 
 - Optionaler Preflight-Schritt für die Sprachprüfung mit Language Radar 2.1.

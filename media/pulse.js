@@ -3,8 +3,8 @@ const sidebar = document.body.classList.contains('sidebar')
 const paths = {
   expand: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   sidebar: 'M3 4h18v16H3zM10 4v16',
-  mission: 'm2 19 8-15 5 9 3-5 5 11ZM7 10l3 2 3-2',
-  circuit: 'M2 5h4v4H2zM18 5h4v4h-4zM10 15h4v4h-4zM6 7h3l3 4 3-4h3M12 11v4',
+  mission: 'M2 16.5 7.5 7.5 12 13.5 16.5 6 22 16.5M7 20H17M18 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  circuit: 'M7 5H12L17.5 12 12 19H7M7 5a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0M7 19a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0M22 12a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0',
   terminal: 'M4 5l7 7-7 7M13 19h8',
   run: 'M6 4v16l13-8Z',
   stop: 'M5 5h14v14H5Z',
@@ -19,8 +19,8 @@ const paths = {
   success: 'M4 12l5 5L20 6',
   failure: 'M6 6l12 12M6 18 18 6',
   stopped: 'M5 19 19 5',
-  test: 'M8 3h8m-6 0v7l-6 10h16l-6-10V3M8 14h8',
-  build: 'M1 12h5l4-9 4 18 4-9h5',
+  test: 'M7.5 3H16.5M9 3V9L3.8 18.3Q3 21 6 21H18Q21 21 20.2 18.3L15 9V3M7 14H17',
+  build: 'M3 15.5 12 21 21 15.5M3 11 12 16.5 21 11M12 2 21 7 12 12 3 7Z',
   down: 'M6 9l6 6 6-6',
   jump: 'M6 18 18 6M8 6h10v10'
 }
@@ -161,6 +161,14 @@ function timeline() {
     const marker = element('span', 'marker ' + run.signal)
     marker.append(icon(run.signal))
     const info = element('span', 'name', run.name)
+    if (run.kind === 'Test' || run.kind === 'Build') {
+      const kind = run.kind === 'Test' ? 'test' : 'build'
+      const symbol = icon(kind)
+      symbol.classList.add(kind)
+      info.prepend(symbol)
+      row.title = run.kind + ' · ' + row.title
+      row.setAttribute('aria-label', row.title)
+    }
     info.append(element('small', '', run.source))
     row.append(marker, element('time', '', clock(run.started)), info, elapsed(run), icon('down'))
     row.onclick = () => {

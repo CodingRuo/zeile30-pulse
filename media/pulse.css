@@ -172,6 +172,7 @@ small { display: block; color: var(--quiet); font: 12px/1.4 var(--vscode-font-fa
 time, .duration { font: 12px/18px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
 time, .run > svg, .step .duration { color: var(--quiet) }
 .run .name, .step .name { flex: 1 }
+.run .name svg { width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px }
 .run[aria-expanded=true] { color: var(--heat); background: var(--tint) }
 .run[aria-expanded=true] > svg { transform: rotate(180deg) }
 .details { margin: 8px var(--inset) 12px calc(var(--inset) + 30px); color: var(--quiet); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere }

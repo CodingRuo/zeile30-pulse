@@ -103,7 +103,7 @@ exports.activate = async context => {
   function openPanel() {
     if (panel) return panel.reveal()
     panel = window.createWebviewPanel('zeile30.pulse.panel', 'Zeile 30 · Pulse', ViewColumn.Active)
-    panel.iconPath = Uri.joinPath(media, 'pulse.svg')
+    panel.iconPath = { light: Uri.joinPath(media, 'pulse-light.svg'), dark: Uri.joinPath(media, 'pulse.svg') }
     bind(panel, false)
   }
 
