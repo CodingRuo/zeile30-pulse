@@ -205,4 +205,5 @@ exports.activate = async context => {
       console.warn('Zeile 30 · Theme konnte nicht aktiviert werden', error.name)
     }
   }
+  return runs.checks
 }

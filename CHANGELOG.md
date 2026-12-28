@@ -1,5 +1,9 @@
 # Zeile 30 Pulse
 
+## 2.1.0
+
+- Optionale Übergabe des letzten Prüfergebnisses an Launchpad 2.0. Skriptstarts ohne Prüfauftrag zählen nicht als Test.
+
 ## 2.0.0
 
 - Seitenleiste und Dashboard mit animierter Pulskurve, Pausenfunktion und heller und dunkler Darstellung.

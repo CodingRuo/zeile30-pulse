@@ -1,4 +1,4 @@
-const { TaskGroup, tasks, window, workspace } = require('vscode')
+const { EventEmitter, TaskGroup, tasks, window, workspace } = require('vscode')
 
 function category(task) {
   const name = task.definition.script || task.name
@@ -25,6 +25,9 @@ function monitor(context, errors, update) {
   const recent = []
   const pending = new Set()
   const finished = new WeakMap()
+  const checks = new EventEmitter()
+  context.subscriptions.push(checks)
+  let lastCheck, failedCheck
   let failed
   let nextId = 0
   let steps = []
@@ -41,7 +44,10 @@ function monitor(context, errors, update) {
     const kind = category(task) || (pending.has(id) && 'Prüfung')
     if (!kind) return
     if (!errors.since) errors.baseline()
-    if (!active.size && !busy) failed = undefined
+    if (!active.size && !busy) {
+      failed = undefined
+      failedCheck = undefined
+    }
     const previous = recent.find(item => item.key === id && item.code !== undefined)
     const run = {
       id: ++nextId, key: id, task, kind, started: Date.now(), previous: previous?.duration,
@@ -60,6 +66,13 @@ function monitor(context, errors, update) {
     run.code = code
     run.signal = code === undefined ? 'stopped' : code === 0 ? 'success' : 'failure'
     if (run.signal === 'failure') failed = run
+    if (run.kind !== 'Skript' || pending.has(run.key) && busy) {
+      // A later success in the same batch must not mask a failed check.
+      if (run.signal === 'failure') failedCheck = run
+      const { kind, signal, started, duration } = failedCheck || run
+      lastCheck = Object.freeze({ kind, signal, time: started + duration })
+      checks.fire(lastCheck)
+    }
     recent.unshift(run)
     if (recent.length > 30) recent.pop()
     finished.set(execution, run)
@@ -151,6 +164,7 @@ function monitor(context, errors, update) {
     busy = true
     stopping = false
     failed = undefined
+    failedCheck = undefined
     steps = steps.map(({ task }) => ({ task, signal: 'waiting' }))
     update()
     try {
@@ -207,6 +221,7 @@ function monitor(context, errors, update) {
   }
 
   return { listen, choose, preflight, stop, retry, state, active, recent,
+    checks: { getLastCheck: () => lastCheck, onDidChangeCheck: checks.event },
     get result() { return failed || recent[0] } }
 }
 

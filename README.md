@@ -31,6 +31,8 @@ Pulse erkennt die VS-Code-Taskgruppen Build und Test sowie typische Tasknamen wi
 
 Das Ausführen von Tasks erfordert einen vertrauenswürdigen Arbeitsbereich und einen bewussten Start. Prüfe deine Auswahl, weil Projektaufgaben beliebige Befehle enthalten können. Verlauf, Fehlervergleich und Auswahl bleiben im Arbeitsspeicher der Sitzung. Pulse liest keine Terminalausgaben und sendet keine Telemetrie.
 
+Mit installiertem Launchpad ab Version 2.0 können Art, Ergebnis und Zeitpunkt der letzten Prüfung im lokalen Projektverlauf erscheinen. Launchpad speichert dabei weder Quelltext noch Ausgaben.
+
 ## Lokal bauen
 
 Das Paket benötigt keine Laufzeitabhängigkeiten. Für ein eigenes VSIX mit dem [offiziellen Packwerkzeug](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) im Stammordner ausführen.
