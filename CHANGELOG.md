@@ -1,5 +1,9 @@
 # Zeile 30 Pulse
 
+## 2.2.0
+
+- Language Radar ist als erster Preflight-Schritt wählbar. Fehler halten die Folge vor dem Build an. Hinweise bleiben sichtbar.
+
 ## 2.1.0
 
 - Optionale Übergabe des letzten Prüfergebnisses an Launchpad 2.0. Skriptstarts ohne Prüfauftrag zählen nicht als Test.

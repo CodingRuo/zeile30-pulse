@@ -3,7 +3,7 @@
   "publisher": "zeile30",
   "displayName": "Zeile 30 Pulse",
   "description": "Live-EKG für Builds und Tests, neue und behobene Fehler, interaktive Timeline und Preflight direkt in VS Code.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "vscode": "^1.100.0"
