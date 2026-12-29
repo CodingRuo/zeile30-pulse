@@ -19,6 +19,20 @@ Klicke in der Aktivitätsleiste auf die Pulskurve oder unten auf den Status von 
 
 ## Zusammenspiel
 
+### Einzelne Testdateien mit Circuit
+
+1. In der Circuit-Seitenleiste ab 2.6 kannst du eine Testdatei zur aktuellen Funktion ausführen. Alternativ öffne eine `.test.ts`-, `.spec.js`- oder entsprechende JS-/TS-Datei und wähle **Zeile 30 · Pulse · Testdatei prüfen**.
+2. Bei fehlgeschlagenen Tests zeigt Pulse die vom Runner gelieferten Soll- und Ist-Werte oder die Fehlermeldung. Ein Klick auf den Test springt zur gemeldeten Zeile. **Zur Änderung** führt zurück zur Quelle.
+3. **Nur diesen Fehler prüfen** startet genau einen eindeutig benannten Fall. Nach einer Änderung gilt das Ergebnis nur für die erneut geprüften Fälle. Bei gleichnamigen Fällen oder geänderter Testdatei führe die Datei erneut aus.
+
+**Stand** zählt Änderungen zwischen Läufen. Änderungen im Editor und erkannte externe Änderungen an Code- und JSON-Dateien im Arbeitsordner können Ergebnisse vorsorglich als alt markieren. Änderst du während eines Laufs die Quelle, bleibt der neue Stand ungeprüft. Ein Abbruch verwirft die laufende Rückmeldung. Grün gilt ausschließlich für die angezeigte Testdatei. Pulse überprüft weder den gesamten Abhängigkeitsbaum noch externe Dienste oder Umgebungsvariablen.
+
+Pulse startet nur auf deine Aktion hin einen lokalen Node.js-Prozess im nächstgelegenen Projekt mit installiertem Vitest oder Vite+. Das führt Tests und Projektkonfiguration aus und kann Nebenwirkungen haben. Die Funktion erfordert einen vertrauenswürdigen lokalen Arbeitsordner, gespeicherte Quelle und Testdatei sowie einen Runner mit Unterstützung für den Vitest-Reporter. Projektweite Vorbereitungsskripte laufen dabei nicht automatisch. Es werden keine Pakete nachinstalliert.
+
+Der letzte Dateilauf bleibt im Speicher des Fensters. Er ist unabhängig von der Task-Timeline und dem Preflight. Nach zwei Minuten bricht Pulse den Prozess ab. Bei mehr als 1.000 Fällen oder einem nicht auswertbaren Bericht erhältst du kein grünes Ergebnis. Die Ansicht zeigt maximal 40 Fälle mit Fehlern zuerst. Lange Werte werden gekürzt.
+
+### Weitere Erweiterungen
+
 Mit **Language Radar 2.0** kannst du **Language Radar · DE/EN** im Preflight auswählen. Dieser Schritt läuft zuerst. Fehlende Schlüssel, leere Werte, beschädigte Kataloge oder abweichende Platzhalter halten den Ablauf an. Das gilt auch, wenn die Prüfung unterbrochen wird oder kein unterstütztes Projekt vorliegt. Hinweise wie doppelte Texte blockieren den Build nicht. Radar prüft auch ungespeicherte Dokumente. Speichere sie, bevor du einen Build startest, der von der Festplatte liest.
 
 Über [Mission Control](https://github.com/CodingRuo/zeile30-mission-control) gestartete Skripte erscheinen automatisch in der Timeline. Über das Bergsymbol kommst du zurück. Klicke neben einem Fehler auf das Schaltplansymbol, um die Stelle in [Circuit](https://github.com/CodingRuo/zeile30-circuit) zu untersuchen. Aktiviere dort **Live Follow**, damit der Graph dem Cursor folgt.

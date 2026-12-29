@@ -1,5 +1,16 @@
 # Zeile 30 Pulse
 
+## 2.5.0
+
+- Lokale Vitest- und Vite+-Läufe aus Circuit oder der geöffneten Testdatei starten, abbrechen und eindeutige Fehler einzeln erneut prüfen.
+- Soll- und Ist-Werte vergleichen, zur Fehlstelle springen und nach einer Änderung alte Ergebnisse von aktuellen unterscheiden.
+
+## 2.4.1
+
+- Jeder Preflight-Schritt prüft unmittelbar vor dem Start, ob die Aufgabe noch eindeutig verfügbar ist.
+- Bei laufendem Entwicklungsserver zählt ein neuer erfolgreicher Test wieder als Erfolg. Ein späterer Schritt im selben Preflight verdeckt frühere Fehler weiterhin nicht.
+- Das Aufklappen eines Laufs aktualisiert nur seine Details und die zuvor geöffnete Zeile.
+
 ## 2.4.0
 
 - Die Timeline kennzeichnet Builds und Tests auch nach Abschluss mit eigenen Symbolen. Die Ergebnisanzeige bleibt separat. Neue Symbole für Pulse, Circuit und Mission Control.

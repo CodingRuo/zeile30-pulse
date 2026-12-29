@@ -1,8 +1,9 @@
-const { randomBytes } = require('node:crypto')
+const { page } = require('./page')
 const { commands, extensions, languages, StatusBarAlignment, ThemeColor,
   Uri, ViewColumn, window, workspace } = require('vscode')
 const { errorTracker } = require('./diagnostics')
 const { monitor } = require('./runs')
+const { fileTests } = require('./file-tests')
 
 const viewId = 'zeile30.pulse.monitor'
 const installed = name => extensions.getExtension('zeile30.zeile30-' + name)
@@ -15,50 +16,13 @@ const signals = {
   stopped: ['circle-slash', 'descriptionForeground', 'ohne Ergebnis']
 }
 
-function page(webview, media, sidebar) {
-  const nonce = randomBytes(18).toString('base64')
-  const url = file => webview.asWebviewUri(Uri.joinPath(media, file))
-  return `<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="${url('pulse.css')}">
-</head>
-<body class="${sidebar ? 'sidebar' : 'panel'}">
-  <header>
-    <div class="brand"><img src="${url('wordmark.svg')}" alt="Zeile 30"><span>Pulse</span></div>
-    <nav aria-label="Werkzeuge"></nav>
-  </header>
-  <main>
-    <div id="monitor">
-      <div id="readout" role="status">Signale werden geladen …</div>
-      <svg id="ecg" viewBox="0 0 640 128" preserveAspectRatio="none" aria-hidden="true">
-        <path class="trace" pathLength="100"/>
-        <path class="tail" pathLength="100"/>
-        <path class="head" pathLength="100"/>
-      </svg>
-    </div>
-    <div class="grid">
-      <section id="timeline" aria-label="Timeline"></section>
-      <div class="stack">
-        <section id="preflight" aria-label="Preflight"></section>
-        <section id="errors" aria-label="Fehlervergleich"></section>
-      </div>
-    </div>
-  </main>
-  <script nonce="${nonce}" src="${url('pulse.js')}"></script>
-</body>
-</html>`
-}
-
 exports.activate = async context => {
   const media = Uri.joinPath(context.extensionUri, 'media')
   const views = new Set()
   const status = window.createStatusBarItem('zeile30.pulse', StatusBarAlignment.Left, 995)
   const errors = errorTracker()
   const runs = monitor(context, errors, update)
+  const tests = fileTests(context, update)
   let panel, theme, timer
   let paused = false
   let signal = 'idle'
@@ -69,7 +33,7 @@ exports.activate = async context => {
     const visible = [...views].filter(view => view.visible)
     if (!visible.length) return
     const state = {
-      ...runs.state(), signal, paused, trusted: workspace.isTrusted,
+      ...runs.state(), signal, paused, trusted: workspace.isTrusted, tests: tests.current,
       errors: errors.summary(), circuit: Boolean(installed('circuit')),
       mission: Boolean(installed('mission-control'))
     }
@@ -83,6 +47,13 @@ exports.activate = async context => {
     signal = focus?.signal || 'idle'
     let label = focus ? focus.kind + ' ' + signals[signal][2] : 'Pulse'
     if (active.length > 1) label += ' · ' + active.length
+    const file = tests.current
+    if (file && !active.length && (file.started || (file.finished ?? 0) >= (focus?.started ?? 0))) {
+      label = file.file + ' · ' + (file.label.length > 42 ? 'Details in Pulse' : file.label)
+      // Filenames and runner messages may contain VS Code's icon syntax.
+      label = label.replaceAll('$(', '\\$(')
+      signal = { passed: 'success', running: 'test', failed: 'failure', pending: 'stopped' }[file.tone]
+    }
     if (count) {
       signal = 'failure'
       label = count + ' Fehler' + (active.length ? ' · ' + label : '')
@@ -118,6 +89,7 @@ exports.activate = async context => {
   }
 
   async function handle(message, sidebar) {
+    if (message?.type === 'fileTests') return tests.act(message)
     switch (message?.action) {
       case 'ready': return publish()
       case 'switch': return sidebar ? openPanel() : commands.executeCommand(viewId + '.focus')
@@ -177,6 +149,15 @@ exports.activate = async context => {
   context.subscriptions.push(
     status,
     commands.registerCommand(status.command, show),
+    commands.registerCommand('zeile30.pulse.testFile', async () => {
+      const doc = window.activeTextEditor?.document
+      if (!doc || !workspace.isTrusted || doc.uri.scheme !== 'file' || !workspace.getWorkspaceFolder(doc.uri) ||
+        !/\.(test|spec)\.[cm]?[jt]sx?$/.test(doc.uri.path)) {
+        return window.showInformationMessage('Öffne eine lokale .test- oder .spec-Datei in einem vertrauenswürdigen Projekt.')
+      }
+      await show()
+      return tests.start(doc.uri, doc.uri, 'Testdatei', 0)
+    }),
     commands.registerCommand('zeile30.pulse.panel', openPanel),
     commands.registerCommand('zeile30.pulse.preflight', async () => {
       await show()
@@ -205,5 +186,5 @@ exports.activate = async context => {
       console.warn('Zeile 30 · Theme konnte nicht aktiviert werden', error.name)
     }
   }
-  return runs.checks
+  return { ...runs.checks, fileTests: tests }
 }

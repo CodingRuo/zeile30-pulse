@@ -106,6 +106,12 @@ function heartbeat() {
   const readout = document.getElementById('readout')
   const errors = state.errors.added + state.errors.existing
   const isError = errors && !active.length
+  const suite = state.tests
+  if (!isError && !active.length && suite && (suite.started || suite.finished >= (focus?.started ?? 0))) {
+    readout.replaceChildren(element('div', 'eyebrow', 'Pulse · Testdatei'),
+      element('h1', '', suite.label.slice(0, 60)), element('div', 'detail', suite.file))
+    return
+  }
   const title = isError ? errors + ' Fehler' : active.length ? focus.kind + ' läuft' : labels[signal]
   const detail = element('div', 'detail')
   if (isError) detail.textContent = state.errors.added + ' neu · ' + state.errors.existing + ' bestehend'
@@ -154,6 +160,7 @@ function timeline() {
     box.append(element('p', '', 'Starte einen Build oder Test als VS-Code-Task. Hier erscheinen Laufzeit, Ergebnis und Wiederholung.'))
     return
   }
+  let opened
   for (const run of state.runs) {
     const open = expanded === run.id
     const row = button(run.name + ' · ' + labels[run.signal] + ' · ' + clock(run.started), 'run', null, run.id)
@@ -171,14 +178,26 @@ function timeline() {
     }
     info.append(element('small', '', run.source))
     row.append(marker, element('time', '', clock(run.started)), info, elapsed(run), icon('down'))
-    row.onclick = () => {
-      expanded = open ? undefined : run.id
-      vscode.setState({ expanded })
-      render()
-    }
     const group = element('div', 'event')
     group.append(row)
-    if (open) group.append(runDetails(run))
+    function showDetails() {
+      const details = runDetails(run)
+      row.setAttribute('aria-expanded', 'true')
+      group.append(details)
+      opened = { row, details }
+    }
+    row.onclick = () => {
+      const collapse = expanded === run.id
+      if (opened) {
+        opened.row.setAttribute('aria-expanded', 'false')
+        opened.details.remove()
+        opened = undefined
+      }
+      expanded = collapse ? undefined : run.id
+      if (!collapse) showDetails()
+      vscode.setState({ expanded })
+    }
+    if (open) showDetails()
     box.append(group)
   }
 }
@@ -271,6 +290,7 @@ function diagnostics() {
 }
 
 function render() {
+  showFileTests(state.tests, message => vscode.postMessage({ ...message, type: 'fileTests' }))
   const key = document.activeElement?.dataset.key
   tools()
   heartbeat()

@@ -1,0 +1,30 @@
+#file-tests {
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+#file-tests[hidden] { display: none }
+#file-tests .suite-head, #file-tests .suite-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+#file-tests .suite-head { justify-content: space-between; font-weight: 600 }
+#file-tests code, #file-tests pre { font: 11px/1.45 var(--mono) }
+#file-tests code, #file-tests .suite-meta { color: var(--quiet); font-size: 11px }
+#file-tests .suite-head span, #file-tests .passed b, #file-tests .passed, #file-tests .comparison div:first-child pre { color: var(--mint) }
+#file-tests .suite-status { font-weight: 600; font-size: 16px; margin: 8px 0 3px; white-space: pre-wrap; max-height: 84px; overflow: auto }
+#file-tests .pending, #file-tests .running { color: var(--heat) }
+#file-tests .failed b, #file-tests .suite-status.failed, #file-tests .comparison div:last-child pre { color: var(--red) }
+#file-tests .suite-actions { margin: 10px 0 3px }
+#file-tests button { font: inherit; border: 1px solid var(--edge); background: var(--card); padding: 6px 7px; height: auto; min-height: 26px; border-radius: 5px }
+#file-tests .runFile { background: var(--heat); color: var(--vscode-editor-background); font-weight: 600 }
+#file-tests .retryTest { color: var(--heat); margin: 4px 0 6px }
+#file-tests button:hover { border-color: var(--heat) }
+#file-tests .suite-list { overflow: auto; max-height: 31vh }
+#file-tests .openTest { display: grid; grid-template-columns: auto 1fr auto; width: 100%; text-align: left; gap: 6px; padding: 7px 1px; border: none; background: none; color: var(--vscode-foreground) }
+#file-tests .openTest:hover span { text-decoration: underline }
+#file-tests .stale .openTest { color: var(--quiet) }
+#file-tests .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; color: var(--quiet); font-size: 11px }
+#file-tests pre { white-space: pre-wrap; max-height: 110px; overflow: auto; background: var(--vscode-editor-background); border-radius: 4px; padding: 6px; margin: 3px 0 }
