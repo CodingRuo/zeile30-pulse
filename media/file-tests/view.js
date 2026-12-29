@@ -36,6 +36,16 @@ function showFileTests(view, post) {
   actions.append(view.started ? button('cancelTests', 'Abbrechen') : run, source)
   const detail = text('div', view.name + ' · ' + description, 'suite-meta')
   box.replaceChildren(header, status, detail, actions)
+  const compared = view.tests.find(test => test.comparison)
+  if (compared) {
+    const note = text('div', compared.comparison, 'head-result')
+    note.title = compared.name
+    note.setAttribute('role', 'status')
+    if (view.tests.some(test => test !== compared && test.compare)) {
+      note.prepend(text('strong', compared.name))
+    }
+    box.append(note)
+  }
   const list = text('div', '', 'suite-list')
   for (const test of view.tests) {
     const row = text('div', '', 'case-row ' + (test.stale ? 'stale' : test.state))
@@ -56,7 +66,18 @@ function showFileTests(view, post) {
           row.append(values)
         } else row.append(text('pre', test.message || 'Test fehlgeschlagen'))
       }
-      if (!view.started && test.retry) row.append(button('retryTest', 'Nur diesen Fehler prüfen', test.index))
+      if (!view.started && test.retry) {
+        const tools = text('div', '', 'suite-actions')
+        const retry = button('retryTest', 'Wiederholen', test.index)
+        retry.title = 'Nur diesen Fehler prüfen'
+        tools.append(retry)
+        if (test.compare) {
+          const compare = button('compareHead', 'Mit HEAD prüfen', test.index)
+          compare.title = 'Test aus dem letzten Commit in einer temporären Kopie mit lokal installierten Paketen ausführen'
+          tools.append(compare)
+        }
+        row.append(tools)
+      }
     }
     list.append(row)
   }

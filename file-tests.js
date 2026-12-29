@@ -1,5 +1,6 @@
 const { EventEmitter, RelativePattern, Range, window, workspace } = require('vscode')
 const { runTests } = require('./vitest')
+const { compareHead } = require('./compare')
 const { present, mergeResults } = require('./test-results')
 
 const isTest = uri => /\.(test|spec)\.[cm]?[jt]sx?$/.test(uri.path)
@@ -27,6 +28,8 @@ function fileTests(context, update) {
       return
     }
     session.invalidated = true
+    session.comparison = undefined
+    if (session.job?.compare) session.job.controller.abort()
     session.revision++
     session.notice = undefined
     publish()
@@ -62,6 +65,7 @@ function fileTests(context, update) {
     current.invalidated = false
     current.testEdited = false
     current.notice = undefined
+    current.comparison = undefined
     const started = Date.now()
     publish()
     try {
@@ -83,6 +87,30 @@ function fileTests(context, update) {
     }
   }
 
+  async function compare(current, row, index) {
+    const { folder, file, revision } = current
+    const job = { controller: new AbortController(), revision, compare: true }
+    const { signal } = job.controller
+    current.job = job
+    current.comparison = undefined
+    publish()
+    let label
+    try {
+      label = await compareHead(folder.uri.fsPath, file.fsPath, row, signal)
+    } catch (error) {
+      if (!signal.aborted) {
+        const reason = error.code ? 'Lokale Dateien oder Runner nicht verfügbar.' : error.message
+        label = 'Kein Vergleich · ' + reason
+      }
+    } finally {
+      current.job = undefined
+      if (current === session && !signal.aborted && revision === current.revision) {
+        current.comparison = { index, label }
+      }
+      if (current === session) publish()
+    }
+  }
+
   async function act({ action, version: expected, index }) {
     if (!session || expected !== version || !workspace.isTrusted) return
     const { source, file, name, line, job, results } = session
@@ -92,6 +120,9 @@ function fileTests(context, update) {
       publish()
     }
     if (action === 'runFile') return start(source, file, name, line)
+    if (action === 'compareHead' && !job && row && view.tests.some(t => t.index === index && t.compare)) {
+      return compare(session, row, index)
+    }
     if (action === 'retryTest' && row?.state === 'failed' && view.tests.some(t => t.index === index && t.retry)) {
       return start(source, file, name, line, row.name)
     }

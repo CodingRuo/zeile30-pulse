@@ -20,7 +20,10 @@
 #file-tests .suite-actions { margin: 10px 0 3px }
 #file-tests button { font: inherit; border: 1px solid var(--edge); background: var(--card); padding: 6px 7px; height: auto; min-height: 26px; border-radius: 5px }
 #file-tests .runFile { background: var(--heat); color: var(--vscode-editor-background); font-weight: 600 }
-#file-tests .retryTest { color: var(--heat); margin: 4px 0 6px }
+#file-tests .retryTest { color: var(--heat) }
+#file-tests .compareHead { color: var(--ice, var(--vscode-textLink-foreground)) }
+#file-tests .head-result { padding: 5px 8px; margin: 8px 0; border-left: 2px solid var(--heat); background: color-mix(in srgb, var(--heat) 7%, transparent); color: var(--vscode-foreground); line-height: 1.5; max-height: 110px; overflow: auto }
+#file-tests .head-result strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 #file-tests button:hover { border-color: var(--heat) }
 #file-tests .suite-list { overflow: auto; max-height: 31vh }
 #file-tests .openTest { display: grid; grid-template-columns: auto 1fr auto; width: 100%; text-align: left; gap: 6px; padding: 7px 1px; border: none; background: none; color: var(--vscode-foreground) }

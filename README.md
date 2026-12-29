@@ -23,13 +23,23 @@ Klicke in der Aktivitätsleiste auf die Pulskurve oder unten auf den Status von 
 
 1. In der Circuit-Seitenleiste ab 2.6 kannst du eine Testdatei zur aktuellen Funktion ausführen. Alternativ öffne eine `.test.ts`-, `.spec.js`- oder entsprechende JS-/TS-Datei und wähle **Zeile 30 · Pulse · Testdatei prüfen**.
 2. Bei fehlgeschlagenen Tests zeigt Pulse die vom Runner gelieferten Soll- und Ist-Werte oder die Fehlermeldung. Ein Klick auf den Test springt zur gemeldeten Zeile. **Zur Änderung** führt zurück zur Quelle.
-3. **Nur diesen Fehler prüfen** startet genau einen eindeutig benannten Fall. Nach einer Änderung gilt das Ergebnis nur für die erneut geprüften Fälle. Bei gleichnamigen Fällen oder geänderter Testdatei führe die Datei erneut aus.
+3. **Wiederholen** startet genau einen eindeutig benannten Fall. Nach einer Änderung gilt das Ergebnis nur für die erneut geprüften Fälle. Bei gleichnamigen Fällen oder geänderter Testdatei führe die Datei erneut aus.
 
 **Stand** zählt Änderungen zwischen Läufen. Änderungen im Editor und erkannte externe Änderungen an Code- und JSON-Dateien im Arbeitsordner können Ergebnisse vorsorglich als alt markieren. Änderst du während eines Laufs die Quelle, bleibt der neue Stand ungeprüft. Ein Abbruch verwirft die laufende Rückmeldung. Grün gilt ausschließlich für die angezeigte Testdatei. Pulse überprüft weder den gesamten Abhängigkeitsbaum noch externe Dienste oder Umgebungsvariablen.
 
 Pulse startet nur auf deine Aktion hin einen lokalen Node.js-Prozess im nächstgelegenen Projekt mit installiertem Vitest oder Vite+. Das führt Tests und Projektkonfiguration aus und kann Nebenwirkungen haben. Die Funktion erfordert einen vertrauenswürdigen lokalen Arbeitsordner, gespeicherte Quelle und Testdatei sowie einen Runner mit Unterstützung für den Vitest-Reporter. Projektweite Vorbereitungsskripte laufen dabei nicht automatisch. Es werden keine Pakete nachinstalliert.
 
 Der letzte Dateilauf bleibt im Speicher des Fensters. Er ist unabhängig von der Task-Timeline und dem Preflight. Nach zwei Minuten bricht Pulse den Prozess ab. Bei mehr als 1.000 Fällen oder einem nicht auswertbaren Bericht erhältst du kein grünes Ergebnis. Die Ansicht zeigt maximal 40 Fälle mit Fehlern zuerst. Lange Werte werden gekürzt.
+
+### Ist der Test im letzten Commit auch fehlgeschlagen?
+
+Wähle bei einem aktuellen, eindeutig benannten Fehler **Mit HEAD prüfen**. Pulse führt nur diesen Fall aus dem letzten lokalen Commit erneut aus. Die Karte nennt den untersuchten Commit und das Ergebnis neben dem aktuellen Fehler. Derselbe Fehlertext ist ein Hinweis. Ein einzelner Vergleich kann weder die Ursache noch einen sporadischen Fehler beweisen.
+
+Pulse benötigt den Git-Stammordner als lokalen Arbeitsordner. Der Vergleich nutzt einen eigenen temporären Git-Index und ein temporäres Verzeichnis. Der aktuelle Branch, vorgemerkte Änderungen und die Arbeitsdateien bleiben bestehen. Die Kopie enthält die eingecheckten Dateien und verwendet die lokal installierten Pakete. Fehlende generierte Dateien oder eine andere Umgebung können den Lauf verhindern. Es werden keine Pakete installiert.
+
+Die Kopie ist keine Sandbox. Tests und Konfiguration aus dem Commit können wie beim normalen Testlauf auf lokale Ressourcen und Dienste zugreifen. Starte den Vergleich nur für vertrauenswürdigen Code. Bei Abbruch und nach dem Lauf entfernt Pulse die Kopie. Bei einer erkannten Codeänderung während des Vergleichs verwirft Pulse das Ergebnis.
+
+Bei abweichender Testdatei, erkannten Änderungen an Paketmanifesten oder Lockdateien sowie bei eingecheckten Symlinks und Submodulen bleibt der Vergleich offen. Für die Kopie gelten 5.000 Dateien und 128 MiB als Obergrenze.
 
 ### Weitere Erweiterungen
 

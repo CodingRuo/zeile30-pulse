@@ -1,5 +1,10 @@
 # Zeile 30 Pulse
 
+## 2.6.0
+
+- **Mit HEAD prüfen** führt einen fehlgeschlagenen Test in einer temporären Kopie des letzten Commits aus. Bei geänderten Tests oder Abhängigkeiten zeigt Pulse den Grund für den ausgelassenen Vergleich.
+- Das Vergleichsergebnis steht direkt über der Testliste und wird bei Änderungen verworfen.
+
 ## 2.5.0
 
 - Lokale Vitest- und Vite+-Läufe aus Circuit oder der geöffneten Testdatei starten, abbrechen und eindeutige Fehler einzeln erneut prüfen.

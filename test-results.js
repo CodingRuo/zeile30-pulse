@@ -9,6 +9,7 @@ function mergeResults(previous, tests, revision, only) {
 
 function summary(session) {
   const { revision, job, notice, results } = session
+  if (job?.compare && !job.controller.signal.aborted) return { label: 'Vergleiche mit HEAD …', tone: 'running' }
   if (job) return { label: job.controller.signal.aborted ? 'Wird abgebrochen …' : 'Prüfung läuft', tone: 'running' }
   if (notice) return { label: notice, tone: 'pending' }
   const current = results.filter(t => t.revision === revision)
@@ -29,10 +30,13 @@ function present(session) {
     seen.add(test.name)
   }
   // Prefer actionable failures. Only send the visible rows across the webview boundary.
-  const tests = results.map((test, index) => ({
-    ...test, index, stale: test.revision !== revision,
-    retry: test.state === 'failed' && !session.testEdited && !duplicates.has(test.name)
-  }))
+  const tests = results.map((test, index) => {
+    const retry = test.state === 'failed' && !session.testEdited && !duplicates.has(test.name)
+    const stale = test.revision !== revision
+    const compare = retry && !stale && !job && !session.notice
+    const comparison = session.comparison?.index === index ? session.comparison.label : undefined
+    return { ...test, index, stale, retry, compare, comparison }
+  })
   const rows = [...tests.filter(t => t.state === 'failed'), ...tests.filter(t => t.state !== 'failed')]
   return {
     ...summary(session), source: source.path.split('/').pop(), name,
